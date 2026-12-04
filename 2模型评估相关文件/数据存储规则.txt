@@ -31,3 +31,29 @@ json文件统一存储，约定如下
     }
   ]
 }
+
+
+表2：
+{
+  "metadata": {
+    "city": "Shanghai",
+    "source": "OpenStreetMap",
+    "time_threshold": 900,
+    "time_threshold_minutes": 15,
+    "metric": "Ci"
+  },
+  "nodes": [
+    {
+      "id": 1001,
+      "x": 121.4737,
+      "y": 31.2304,
+      "Ci": 125
+    },
+    {
+      "id": 1002,
+      "x": 121.4745,
+      "y": 31.2310,
+      "Ci": 138
+    }
+  ]
+}
