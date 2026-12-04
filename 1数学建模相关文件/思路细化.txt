@@ -1,0 +1,337 @@
+okfine，现在数学建模结构其实很清晰了对莫
+对，我认为目前数学建模的主体结构已经相当清晰了。我们已经把核心流程从原始路网一直串到了最终效率指数。
+
+当前数学模型框架
+输入：原始城市路网
+
+道路位置、长度、类型、通行速度等。
+
+表1：路网基础数据
+
+节点坐标 + 相邻节点 + 相邻节点间通行时间。
+
+Function 1：节点连通性计算
+
+采用带权最短路径算法，计算每个节点15分钟内可达的节点数量。
+
+表2：节点评价数据
+
+
+Function 2：综合效率评价
+
+ 
+输出
+城市路网效率指数
+
+已经确定的几个原则
+研究对象为大都市连续建成区。
+
+道路等级通过通行时间体现。
+
+空间分布通过人口函数体现。
+
+不对城市规模和节点总数额外归一化。
+
+评价对象是路网自身，而非居民实际交通服务水平。
+
+接下来
+我建议暂时不要继续增加数学模型的复杂度。
+
+我们可以进入下一阶段：真实城市路网的数据获取与实验设计。
+
+不过在此之前，Function1 的算法细节和 Function2 的人口空间权重还需要在正式写作时明确。
+
+目前这套框架可以作为论文第一部分的建模方案初稿
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+========================================================
+今天我们开始论文撰写，首先第一部分，数据建模，先来探讨一下如何评价一个路网的特征
+
+参考该项目下其他两个对话的记忆，和文件里面的精简版
+现在是讨论阶段，不要一个人想太深，短文本快速交流探讨
+
+========================================================
+好，今天我们先集中解决第一部分：**建立城市路网的统一评价体系。**
+
+我先明确一下研究对象：把城市道路网络抽象为图 \\(G=(V,E)\\)，其中：
+
+- \\(V\\)：道路交叉点、端点等节点。
+- \\(E\\)：节点之间的道路连接关系。
+
+我们的目标不是单纯评价一张路网「好不好」，而是提取一组能够描述其结构特征的量，让不同城市、不同年代的路网可以放在同一套标准下比较。
+
+我建议先从三个维度讨论：
+
+1. **拓扑结构**：节点之间是怎样连接的？网络是否密集、集中、分层？
+2. **空间结构**：道路在地理空间中如何分布？是否存在中心—外围结构、环状结构、网格结构？
+3. **网络效率**：节点之间是否容易到达？整体路径是否高效？网络是否存在冗余？
+
+初步想法.txt
+
+先不急着给每个维度塞入指标。我想先讨论一个关键问题：
+
+**空间结构和拓扑结构是否应该分开评价？**
+
+例如，北京的环形路网和曼哈顿的网格路网：
+
+- 从拓扑上看，可能都有较高的连通性。
+- 从空间上看，两者却有非常明显的差异。
+
+如果只使用普通图论指标，可能无法充分体现这种差异。
+
+我倾向于保留三个维度，但有一个原则：**每个指标都必须提供其他指标无法替代的信息，尽量避免重复评价。**
+
+你觉得这个划分合理吗？我们可以先把评价维度确定下来，再逐个挑选具体指标。
+========================================================
+这个指标看上去是ok的，但还有一些想法：
+1.不同道路是不一样的，我们不用太复杂，但也要区分：小径、主干道/快速路，普通路，区分好才能更好的建立效率考量
+2.空间结构和拓扑结构确实应当分开来评价，但是评价空间结构感觉不是很好搞
+
+唉？你说空间维度可不可以通过节点坐标分布来评价，环形和网格性的有明显区别
+同时还可以标注好节点的连通性（
+不跟着传统拓扑学走，我们自己订一套新规则
+每个节点在当前时代通用交通工具下，15min可到达的节点数量，作为连通性指标
+这样也可以为后续效率的分析打下基础（考虑节点‘连通性数值’的分布和大小）
+）
+
+这样我们简化成了两个东西，
+一个是一个多维矩阵，记录节点的空间坐标和节点‘连通性’
+一个是一个效率函数，扔进去上述矩阵，输出效率指数
+
+如何？
+========================================================
+我觉得这个思路很有价值，而且实际上已经开始形成一套自己的评价方法了。尤其是你提出的 **15 分钟可达节点数量**，它把传统的静态拓扑关系转化成了具有交通时间含义的动态关系。
+
+我先顺着你的思路整理一下。
+
+### **1. 节点数据矩阵**
+
+每个节点记录：
+
+\\[ v_i=(x_i,y_i,C_i) \\]
+
+其中：
+
+- \\(x_i,y_i\\)：地理坐标。
+- \\(C_i\\)：在当前时代通用交通工具下，15 分钟内可到达的节点数量。
+
+道路本身也需要区分类型：
+
+| 道路类型 | 主要作用     |
+| ---- | -------- |
+| 小径   | 局部连接     |
+| 普通道路 | 区域交通     |
+| 主干道  | 城市主要交通联系 |
+| 快速路  | 长距离快速通行  |
+
+这样，节点之间的连接就不再是简单的有边或无边，而是具有道路类型、通行时间等属性。
+
+### **2. 空间结构评价**
+
+你提出的坐标分布确实可以作为基础。
+
+[Podcast: Aerial Photography, with Jeffrey Milstein | B&H eXplora](https://images.openai.com/static-rsc-4/nmH4GMIELXFvwqxteaGwC-jhg2UcForDQFg4ivRqpyuw9YPJIvwyLpY6lQDkkgrByip-Te3dQ04eHkGr7Do6kp9i9NCQaMNuqIB6FV5nPcZ8hqTaxrDM0WmS9ILsX_a4TKo_0ScXUmT36zv6sgUK-0YfaoNKaY-UANE19NmRGWc?purpose=inline)
+
+**网格型**
+
+道路方向相对集中，节点分布规则。
+
+[为何说北京的城市规划全中国最失败_手机新浪网](https://images.openai.com/static-rsc-4/0p-AxPfHVBHk_nsX_dGd0iD15CMOy9k5blshVbwaFSWpO0QfpiZPFCDZvJeAAAxYaWKTz7nQl1mJuVF_yZgbATIaBZuXRHXVb9poTVH5SRzuooSicf62vaFbwMn8wIQe3r3VT-DbZlgL9QvaqZaWCJB9Eslb9vp61ootjxJQe_g?purpose=inline)
+
+**环形—放射型**
+
+具有明显的中心辐射和环状分布。
+
+后续可以考虑从坐标中提取：
+
+- 节点分布密度；
+- 空间方向性；
+- 中心化程度；
+- 环形与网格结构特征。
+
+暂时不必确定具体算法。
+
+### **3. 效率函数**
+
+你提出的第二个东西：
+
+\\[ \boxed{E=f(M)} \\]
+
+其中 \\(M\\) 是节点数据矩阵，输出路网效率指数。
+
+我觉得这里还需要一个小调整：矩阵不仅记录节点属性，还要保留节点之间的道路关系及道路属性，否则无法准确计算节点之间的通行时间。
+
+### **我想和你确认一个关键问题**
+
+你提出的15分钟可达节点数量，实际上有两种理解：
+
+**A. 固定时间窗口**
+
+每个节点统计15分钟内能够到达多少个其他节点。
+
+**B. 完整时间分布**
+
+每个节点记录到其他节点分别需要多少时间，再从中计算15分钟可达数量。
+
+我更倾向于B。
+
+因为它既能得到你想要的15分钟连通性指标，也能为后续效率函数提供完整的通行时间信息。
+
+而且，这样我们就不必把15分钟作为唯一标准，后续还可以研究5分钟、30分钟等尺度下的网络表现。
+
+你怎么看？
+========================================================
+唔，进行如下调整怎么样
+每个节点内部存储到相邻节点的用时，这个环节在最最开始，避免以后重复计算大量的道路类型信息
+
+这样，我刚整理了一下整体思路，你看看
+下面是步骤：
+1.建立路网数据模型（自己假设或者真实数据提取），涵盖道路信息等
+2.对于每个节点进行计算：坐标，到相邻节点的时间，建立结构体数组或者别的（表1）
+3.function1，输入表1，对每个节点进行‘连通性’计算，（因为只保留相邻的，回溯遍历算法就行），得到连通性表格带有坐标和连通性数值（表2）---表2还可以考虑3维可视化
+4.function2，输入表2，对于连通性数值的分布和大小进行综合评估，输出城市路网效率指数
+
+至此，我们可以从路网模型得到效率指数
+中间考虑到了空间结构（坐标分布），道路质量（不同道路用时不同），拓扑结构（自定义的‘连通性’其实包含了，毕竟相连程度越低，到达远处节点绕路越多，用时越长）
+对，你看咋样
+========================================================
+我觉得这版已经相当清晰了，而且比之前的方案更好的一点是：**把道路信息的处理前置，把后续计算统一建立在节点的通行时间数据上。**
+
+这样可以避免在不同函数中反复处理道路类型、限速等原始信息。
+
+我按照你的四个步骤逐一看一下。
+
+### **一、整体流程**
+
+\#chatgpt-mermaid-\_r_1pl\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(13, 13, 13);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_1pl\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_1pl\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_1pl\_ .error-icon{fill:rgb(243, 243, 243);}#chatgpt-mermaid-\_r_1pl\_ .error-text{fill:rgb(13, 13, 13);stroke:rgb(13, 13, 13);}#chatgpt-mermaid-\_r_1pl\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_1pl\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_1pl\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_1pl\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_1pl\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_1pl\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_1pl\_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-\_r_1pl\_ .marker.cross{stroke:rgb(143, 143, 143);}#chatgpt-mermaid-\_r_1pl\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_1pl\_ p{margin:0;}#chatgpt-mermaid-\_r_1pl\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(13, 13, 13);}#chatgpt-mermaid-\_r_1pl\_ .cluster-label text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-\_r_1pl\_ .cluster-label span{color:rgb(13, 13, 13);}#chatgpt-mermaid-\_r_1pl\_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-\_r_1pl\_ .label text,#chatgpt-mermaid-\_r_1pl\_ span{fill:rgb(13, 13, 13);color:rgb(13, 13, 13);}#chatgpt-mermaid-\_r_1pl\_ .node rect,#chatgpt-mermaid-\_r_1pl\_ .node circle,#chatgpt-mermaid-\_r_1pl\_ .node ellipse,#chatgpt-mermaid-\_r_1pl\_ .node polygon,#chatgpt-mermaid-\_r_1pl\_ .node path{fill:rgb(222, 234, 251);stroke:rgb(83, 154, 248);stroke-width:1px;}#chatgpt-mermaid-\_r_1pl\_ .rough-node .label text,#chatgpt-mermaid-\_r_1pl\_ .node .label text,#chatgpt-mermaid-\_r_1pl\_ .image-shape .label,#chatgpt-mermaid-\_r_1pl\_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-\_r_1pl\_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-\_r_1pl\_ .rough-node .label,#chatgpt-mermaid-\_r_1pl\_ .node .label,#chatgpt-mermaid-\_r_1pl\_ .image-shape .label,#chatgpt-mermaid-\_r_1pl\_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-\_r_1pl\_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-\_r_1pl\_ .root .anchor path{fill:rgb(143, 143, 143)!important;stroke-width:0;stroke:rgb(143, 143, 143);}#chatgpt-mermaid-\_r_1pl\_ .arrowheadPath{fill:rgb(143, 143, 143);}#chatgpt-mermaid-\_r_1pl\_ .edgePath .path{stroke:rgb(143, 143, 143);stroke-width:1px;}#chatgpt-mermaid-\_r_1pl\_ .flowchart-link{stroke:rgb(143, 143, 143);fill:none;}#chatgpt-mermaid-\_r_1pl\_ .edgeLabel{background-color:rgb(252, 252, 252);text-align:center;}#chatgpt-mermaid-\_r_1pl\_ .edgeLabel p{background-color:rgb(252, 252, 252);}#chatgpt-mermaid-\_r_1pl\_ .edgeLabel rect{opacity:0.5;background-color:rgb(252, 252, 252);fill:rgb(252, 252, 252);}#chatgpt-mermaid-\_r_1pl\_ .labelBkg{background-color:rgba(252, 252, 252, 0.5);}#chatgpt-mermaid-\_r_1pl\_ .cluster rect{fill:rgb(243, 243, 243);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_1pl\_ .cluster text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-\_r_1pl\_ .cluster span{color:rgb(13, 13, 13);}#chatgpt-mermaid-\_r_1pl\_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:12px;background:rgb(243, 243, 243);border:1px solid rgba(0, 0, 0, 0.1);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-\_r_1pl\_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(13, 13, 13);}#chatgpt-mermaid-\_r_1pl\_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-\_r_1pl\_ .icon-shape,#chatgpt-mermaid-\_r_1pl\_ .image-shape{background-color:rgb(252, 252, 252);text-align:center;}#chatgpt-mermaid-\_r_1pl\_ .icon-shape p,#chatgpt-mermaid-\_r_1pl\_ .image-shape p{background-color:rgb(252, 252, 252);padding:2px;}#chatgpt-mermaid-\_r_1pl\_ .icon-shape .label rect,#chatgpt-mermaid-\_r_1pl\_ .image-shape .label rect{opacity:0.5;background-color:rgb(252, 252, 252);fill:rgb(252, 252, 252);}#chatgpt-mermaid-\_r_1pl\_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-\_r_1pl\_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-\_r_1pl\_ .node .neo-node{stroke:rgb(83, 154, 248);}#chatgpt-mermaid-\_r_1pl\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_1pl\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_1pl\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_1pl\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_1pl\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_1pl\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_1pl\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_1pl\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_1pl\_ [data-look="neo"].node .neo-line path{stroke:rgb(83, 154, 248);filter:none;}#chatgpt-mermaid-\_r_1pl\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_1pl\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_1pl\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_1pl\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_1pl\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_1pl\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_1pl\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_1pl\_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(0, 79, 153);}#chatgpt-mermaid-\_r_1pl\_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(0, 79, 153);}#chatgpt-mermaid-\_r_1pl\_ .node tspan[font-weight="normal"],#chatgpt-mermaid-\_r_1pl\_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-\_r_1pl\_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(245, 250, 255);stroke:rgb(206, 219, 229);stroke-width:1px;}#chatgpt-mermaid-\_r_1pl\_ .node rect,#chatgpt-mermaid-\_r_1pl\_ .node circle,#chatgpt-mermaid-\_r_1pl\_ .node ellipse,#chatgpt-mermaid-\_r_1pl\_ .node polygon,#chatgpt-mermaid-\_r_1pl\_ .node path{fill:rgb(229, 243, 255);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-\_r_1pl\_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-\_r_1pl\_ .mermaid-decision .label-container{fill:rgb(245, 250, 255);stroke:rgb(206, 219, 229);stroke-dasharray:2,2;}#chatgpt-mermaid-\_r_1pl\_ .edgePaths .flowchart-link{stroke:rgb(143, 143, 143);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-\_r_1pl\_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-\_r_1pl\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}原始路网数据模型计算节点坐标及相邻节点通行时间表1：节点基础数据Function 1：连通性计算表2：节点坐标 + 连通性数值Function 2：综合效率评价城市路网效率指数
+
+### **二、我对各环节的看法**
+
+**1. 路网数据模型**
+
+没问题。这里负责处理道路等级、道路长度、通行速度等原始信息。
+
+**2. 表1：节点基础数据**
+
+我建议每个节点至少记录：
+
+| 字段   | 含义         |
+| ---- | ---------- |
+| ID   | 节点编号       |
+| X、Y  | 地理坐标       |
+| 邻接节点 | 与其直接相连的节点  |
+| 通行时间 | 到达各相邻节点的时间 |
+
+这样，后续算法不需要再知道道路究竟是主干道还是小径。
+
+**3. Function1：连通性计算**
+
+这里我赞同使用图遍历算法。
+
+不过有一点值得明确：我们不是简单统计直接相邻节点，而是从当前节点出发，沿着相邻关系不断向外遍历，累计计算在15分钟内能够到达的节点数量。
+
+也就是：
+
+\\[ C_i=\left|\\{v_j\mid d(i,j)\leq15\text{ min}\\}\right| \\]
+
+其中 \\(d(i,j)\\) 是两节点之间的最短通行时间。
+
+注意：这里需要使用带权最短路径算法，例如 Dijkstra，而不是普通 BFS，因为不同道路的通行时间不同。
+
+**4. Function2：综合效率评价**
+
+这是整个模型最值得深入的地方。
+
+表2不仅包含节点连通性，还保留坐标，因此可以同时研究：
+
+- 连通性数值的整体大小；
+- 连通性在城市空间中的分布；
+- 高连通性区域与低连通性区域的空间关系；
+- 不同区域之间的连通性差异。
+
+最终将这些信息综合成城市路网效率指数。
+
+### **三、我认为现在只需要讨论一个问题**
+
+**Function2 是否应该考虑节点的权重？**
+
+举个例子：
+
+- 城市中心有100个节点，每个节点15分钟能到达50个节点。
+- 城市外围有100个节点，每个节点15分钟只能到达10个节点。
+
+如果直接计算平均连通性，中心和外围的差异会被压缩成一个数字。
+
+我们是否应该考虑不同空间区域的连通性分布，而不只是简单求平均？
+
+我暂时不建议继续设计复杂公式。先把这个问题想清楚，因为它直接决定了 Function2 的评价逻辑。
+========================================================
+这个嘛，我再给你说说的新论文整体架构构想
+我们开头建立数学模型算法，就是刚刚这一些
+取几个真实城市实验（横向纵向对比）与新闻的通勤数据啦满意度啦进行练习，评判模型可靠性
+然后开始理论分析---局部最优和全局最优的区别
+
+最后引回到生命进化，将路网发展和生命进化联系起来
+效率指标作为进化动力下，仍然有多样性和局部不是最优的出现
+
+
+至于你说的城市中心和外围的节点权重，唔，我得想想
+确实有道理，不如直接拿人口分布函数当作系数？
+人多的地方的连通性对func2影响高
+========================================================
+这肯定的呀，我前面在func2介绍时不是说过要同时考虑分布影响和数值影响嘛
+数值影响很好说
+但是分布影响这块的权重吧，我刚刚以为你在说这个，以人口分布作为分布影响的数值叭，毕竟人在哪城市中心在哪，人多的地方对于连通性要求就要高
+
+即：function2(数值影响，分布影响)
+分布影响 = 人口函数(x,y)
+
+对的，这样表2正好有以上3个量，直接扔进去就行
+========================================================
+对，这次我明白你的意思了。刚才我把「人口权重」和「空间均衡性」混在一起了。
+
+你的设计实际上是：
+
+\\[ \boxed{E=f(C,D)} \\]
+
+其中：
+
+- \\(C\\)：节点连通性数值，反映路网整体的可达能力。
+- \\(D(x,y)\\)：人口空间分布函数，反映不同地理位置对连通性的需求权重。
+
+表2正好提供三个量：
+
+\\[ \boxed{(x_i,y_i,C_i)} \\]
+
+通过人口函数 \\(D(x_i,y_i)\\)，就能给每个节点赋予空间权重。
+
+这里我有一个小建议：人口分布函数最好归一化，使不同城市、不同年代的人口规模不会直接影响效率指数。
+
+另外，**人口分布不是路网自身的属性，而是我们评价路网空间分布时采用的参考权重。** 这个定位很重要。
+
+我觉得目前 Function2 的设计方向已经明确了，暂时不再扩展。
+
+下一步我们可以讨论：如何把「连通性数值」和「人口空间分布」结合成一个有实际意义的效率指数。
+========================================================
+========================================================
+========================================================
+========================================================
+========================================================
+========================================================
+========================================================
+========================================================
