@@ -1,0 +1,33 @@
+json文件统一存储，约定如下
+
+表1：
+{
+  "metadata": {
+    "city": "Shanghai",
+    "source": "OpenStreetMap",
+    "weight": "travel_time_seconds",
+    "directed": false
+  },
+  "nodes": [
+    {
+      "id": 1001,
+      "x": 121.4737,
+      "y": 31.2304,
+      "neighbors": [
+        {
+          "id": 1002,
+          "travel_time": 35.6
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "u": 1001,
+      "v": 1002,
+      "length": 120.5,
+      "travel_time": 35.6,
+      "road_type": "residential"
+    }
+  ]
+}
