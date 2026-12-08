@@ -1,0 +1,31 @@
+1.json文件统一包含了节点坐标、Ci数值、人口分布函数，采用如下结构
+{
+  "metadata": {
+    "city": "Simplified Model",
+    "time_threshold": 300,
+    "directed": false,
+    "edge_count": 0
+  },
+  "population_function": {
+    "type": "gaussian_mixture",
+    "components": [
+      {
+        "center": [121.43, 31.19],
+        "sigma_km": 2.0,
+        "amplitude": 1.0
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "x": 121.431,
+      "y": 31.179,
+      "Ci": 100
+    }
+  ]
+}
+
+2.人口分布函数采用多中心二维高斯混合函数
+
+3.计算程序输入理论json文件，可输出两个效率值、可视化分布图、平均Ci等数据
