@@ -37,7 +37,9 @@ def population_distribution(x, y):
     3. 归一化由 calculate_population_weights() 完成
     """
 
-    return 1.0
+    sigma = 0.8
+
+    return math.exp(-(x**2 + y**2)/(2 * sigma**2))
 
     raise NotImplementedError(
         "请在 population_distribution() 中填入人口分布函数"
